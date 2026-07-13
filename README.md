@@ -1,4 +1,3 @@
-
 # 🎙️ AuraNote AI
 ### Your AI-Powered Voice Notes & Second Brain
 
@@ -589,6 +588,3 @@ AuraNote/
 | Cloud Sync | ⬜ Planned |
 | Premium | ⬜ Planned |
 | Production | ⬜ Planned |
-
----
-
