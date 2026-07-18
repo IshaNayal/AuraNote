@@ -24,9 +24,6 @@ AuraNote automatically generates:
 - ✅ Action Items
 - 📅 Reminder Suggestions
 - 📝 Summary
-- 🏷 Smart Tags
-- 😊 Mood Detection
-- 📂 Category
 - 🔍 Searchable Knowledge
 
 ---
