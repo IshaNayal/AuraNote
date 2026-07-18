@@ -7,3 +7,4 @@
 |  Phase 5 — Personal Knowledge Retrieval (RAG)  
 |  Phase 6 — Premium Features                    
 |  Phase 7 — Production Readiness                
++

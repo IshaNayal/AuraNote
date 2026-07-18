@@ -1,24 +1,42 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+/**
+ * Root Layout
+ * 
+ * DONE:
+ * - Drizzle migrations run on app startup via useMigrations hook
+ * - Loading / error states displayed during migration
+ * 
+ * NEXT:
+ * - Wrap with auth provider (Clerk)
+ * - Add splash screen logic
+ * - Handle deep links
+ */
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+import { Stack } from "expo-router";
+import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
+import { db } from '../lib/drizzle';
+import migrations from '../database/migrations/migrations';
+import { View, Text } from 'react-native';
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const { success, error } = useMigrations(db, migrations);
+
+  if (error) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <Text>Migration Error: {error.message}</Text>
+      </View>
+    );
+  }
+
+  if (!success) {
+    return null;
+  }
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+      }}
+    />
   );
 }

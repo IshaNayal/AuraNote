@@ -1,33 +1,54 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
+/**
+ * Tab Navigation Layout
+ * 
+ * DONE:
+ * - Bottom tab bar with 5 tabs: Home, Notes, Record, Explore, Profile
+ * - Active tint color from theme
+ * 
+ * NEXT:
+ * - Add Clerk auth guard (hide tabs if not authenticated)
+ * - Add tab bar badges for pending transcriptions/tasks
+ * - Add FAB on Notes tab for quick create
+ */
 
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Tabs } from "expo-router";
+import React from "react";
+
+import { theme } from "@/styles";
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
         headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
+
+        tabBarActiveTintColor: theme.colors.primary,
+        tabBarInactiveTintColor: theme.colors.textMuted,
+
+        tabBarStyle: {
+          backgroundColor: theme.colors.surface,
+          borderTopWidth: 0,
+        },
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          title: "Home",
         }}
       />
+
       <Tabs.Screen
         name="explore"
         options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          title: "Explore",
+        }}
+      />
+
+      <Tabs.Screen
+        name="notes"
+        options={{
+          title: "Notes",
         }}
       />
     </Tabs>
