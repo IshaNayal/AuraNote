@@ -1,18 +1,18 @@
 /**
  * Audio Recording Screen
- * 
+ *
  * DONE:
  * - Full recording UI with expo-av (Audio.Recording)
  * - Start / Pause / Resume / Stop recording
  * - Live waveform animation and timer
  * - Playback with progress bar after recording
  * - Discard and Save actions
- * - Save routes to /note/:id?audioUri=... 
- * 
+ * - Auto-transcribe after save via ai/pipelines/transcribe.pipeline
+ * - Routes to /note/:id?audioUri=...&transcript=... on success
+ * - Falls back to saving without text if transcription fails
+ *
  * NEXT:
- * - Auto-transcribe after save (send audio to ElevenLabs Scribe)
- * - Show transcription progress/skeleton while processing
- * - Auto-generate title/summary/tasks from transcript
+ * - Auto-generate title/summary/tasks from transcript (summarize pipeline)
  * - Allow renaming recording before creating note
  * - Support attaching recording to existing note
  */
@@ -28,8 +28,9 @@ import {
 } from "react-native";
 import { Audio, InterruptionModeIOS, InterruptionModeAndroid } from "expo-av";
 import { useRouter } from "expo-router";
+import { transcribeAudio } from "../../ai/pipelines/transcribe.pipeline";
 
-type RecordingStatus = "idle" | "recording" | "paused";
+type RecordingStatus = "idle" | "recording" | "paused" | "transcribing";
 
 export default function RecordScreen() {
   const router = useRouter();
@@ -39,6 +40,7 @@ export default function RecordScreen() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackPosition, setPlaybackPosition] = useState(0);
   const [playbackDuration, setPlaybackDuration] = useState(0);
+  const [transcribeStatus, setTranscribeStatus] = useState<string | null>(null);
 
   const recordingRef = useRef<Audio.Recording | null>(null);
   const soundRef = useRef<Audio.Sound | null>(null);
@@ -251,11 +253,36 @@ export default function RecordScreen() {
     if (!soundUri) return;
 
     try {
+      setStatus("transcribing");
+      setTranscribeStatus("Transcribing your voice note…");
+
+      const { transcript } = await transcribeAudio(soundUri, setTranscribeStatus);
+
       const noteId = Date.now().toString();
-      router.replace(`/note/${noteId}?audioUri=${encodeURIComponent(soundUri)}`);
+      const params = new URLSearchParams({ audioUri: soundUri });
+      if (transcript) params.set("transcript", transcript);
+
+      router.replace(`/note/${noteId}?${params.toString()}`);
     } catch (error) {
       console.error("Failed to save recording", error);
-      Alert.alert("Error", "Could not save recording. Please try again.");
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "Could not transcribe this recording.";
+      Alert.alert("Transcription Failed", message, [
+        {
+          text: "Save Without Text",
+          onPress: () => {
+            const noteId = Date.now().toString();
+            router.replace(
+              `/note/${noteId}?audioUri=${encodeURIComponent(soundUri)}`
+            );
+          },
+        },
+        { text: "Try Again", style: "cancel" },
+      ]);
+      setStatus("idle");
+      setTranscribeStatus(null);
     }
   };
 
@@ -357,15 +384,31 @@ export default function RecordScreen() {
           </View>
         )}
 
-        {soundUri && status === "idle" && (
+        {soundUri && (status === "idle" || status === "transcribing") && (
           <View style={styles.actionButtons}>
-            <Pressable style={styles.discardButton} onPress={discardRecording}>
+            <Pressable
+              style={styles.discardButton}
+              onPress={discardRecording}
+              disabled={status === "transcribing"}
+            >
               <Text style={styles.discardButtonText}>🗑 Discard</Text>
             </Pressable>
-            <Pressable style={styles.saveButton} onPress={saveRecording}>
-              <Text style={styles.saveButtonText}>✨ Save Note</Text>
+            <Pressable
+              style={[styles.saveButton, status === "transcribing" && styles.saveButtonDisabled]}
+              onPress={saveRecording}
+              disabled={status === "transcribing"}
+            >
+              <Text style={styles.saveButtonText}>
+                {status === "transcribing"
+                  ? "✨ Transcribing…"
+                  : "✨ Save Note"}
+              </Text>
             </Pressable>
           </View>
+        )}
+
+        {status === "transcribing" && transcribeStatus && (
+          <Text style={styles.transcribeStatus}>{transcribeStatus}</Text>
         )}
       </View>
     </View>
@@ -584,5 +627,16 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     color: "#FFFFFF",
+  },
+  saveButtonDisabled: {
+    opacity: 0.6,
+  },
+  transcribeStatus: {
+    width: "100%",
+    marginTop: 16,
+    textAlign: "center",
+    fontSize: 14,
+    color: "#B28DFF",
+    fontWeight: "600",
   },
 });

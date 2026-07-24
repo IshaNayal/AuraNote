@@ -23,22 +23,11 @@ import Animated, {
   ZoomIn,
 } from "react-native-reanimated";
 import { getNotes, Note } from "../../database/queries/notes";
-
-const girlyTheme = {
-  colors: {
-    background: "#FFF5F8",
-    surface: "#FFFFFF",
-    primary: "#B28DFF",
-    secondary: "#FFB7B2",
-    textPrimary: "#1A1A1A",
-    textSecondary: "#6B5B6B",
-    border: "#FCE7F3",
-    iconBg: "#F5F3FF",
-    shadow: "#FFD1DC",
-  },
-};
+import { useTheme, ThemeColors } from "../../context/ThemeContext";
 
 export default function HomeScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [starredNotes, setStarredNotes] = useState<Note[]>([]);
 
   useFocusEffect(
@@ -87,7 +76,7 @@ export default function HomeScreen() {
           style={styles.recordCard}
           onPress={() => router.push("/record")}
         >
-          <Text style={styles.recordIcon}>✨</Text>
+          <Text style={styles.recordIcon}>🎙️</Text>
           <Text style={styles.recordTitle}>New Recording</Text>
           <Text style={styles.recordSubtitle}>Tap to start capturing</Text>
         </Pressable>
@@ -116,7 +105,7 @@ export default function HomeScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.noteCard,
-                pressed && { opacity: 0.7, backgroundColor: girlyTheme.colors.background }
+                pressed && { opacity: 0.7, backgroundColor: theme.background }
               ]}
               onPress={() => router.push(`/note/${note.id}`)}
             >
@@ -135,10 +124,10 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: girlyTheme.colors.background,
+    backgroundColor: theme.background,
     paddingHorizontal: 24,
   },
 
@@ -150,52 +139,52 @@ const styles = StyleSheet.create({
   greeting: {
     fontSize: 18,
     fontWeight: "600",
-    color: girlyTheme.colors.primary,
+    color: theme.primary,
   },
   appName: {
     fontSize: 36,
     fontWeight: "900",
-    color: girlyTheme.colors.textPrimary,
+    color: theme.textPrimary,
     marginTop: 4,
     letterSpacing: -0.5,
   },
   subtitle: {
     marginTop: 6,
     fontSize: 16,
-    color: girlyTheme.colors.textSecondary,
+    color: theme.textSecondary,
     lineHeight: 22,
     fontWeight: "500",
   },
 
   /* Search Bar */
   searchBar: {
-    backgroundColor: girlyTheme.colors.surface,
+    backgroundColor: theme.surface,
     borderRadius: 20, 
     padding: 18,
     borderWidth: 1,
-    borderColor: girlyTheme.colors.border,
+    borderColor: theme.border,
     marginBottom: 28,
     elevation: 2,
-    shadowColor: girlyTheme.colors.shadow,
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
   },
   searchText: {
-    color: girlyTheme.colors.textSecondary,
+    color: theme.textSecondary,
     fontSize: 15,
     fontWeight: "500",
   },
 
   /* Main Record Card */
   recordCard: {
-    backgroundColor: girlyTheme.colors.primary, 
+    backgroundColor: theme.primary, 
     borderRadius: 32, 
     paddingVertical: 36,
     alignItems: "center",
     marginBottom: 36,
     elevation: 8,
-    shadowColor: girlyTheme.colors.primary,
+    shadowColor: theme.primary,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.4,
     shadowRadius: 20,
@@ -207,7 +196,7 @@ const styles = StyleSheet.create({
   recordTitle: {
     fontSize: 26,
     fontWeight: "800",
-    color: girlyTheme.colors.surface, 
+    color: theme.surface, 
     letterSpacing: -0.5,
   },
   recordSubtitle: {
@@ -221,12 +210,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 22,
     fontWeight: "800",
-    color: girlyTheme.colors.textPrimary,
+    color: theme.textPrimary,
     marginBottom: 16,
     letterSpacing: -0.5,
   },
   noteCard: {
-    backgroundColor: girlyTheme.colors.surface,
+    backgroundColor: theme.surface,
     borderRadius: 24, 
     padding: 20,
     marginBottom: 16,
@@ -234,9 +223,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: girlyTheme.colors.border,
+    borderColor: theme.border,
     elevation: 2,
-    shadowColor: girlyTheme.colors.shadow,
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 8,
@@ -248,24 +237,24 @@ const styles = StyleSheet.create({
   noteTitle: {
     fontSize: 17,
     fontWeight: "700",
-    color: girlyTheme.colors.textPrimary,
+    color: theme.textPrimary,
     marginBottom: 4,
   },
   noteMeta: {
-    color: girlyTheme.colors.textSecondary,
+    color: theme.textSecondary,
     fontSize: 14,
     fontWeight: "500",
   },
   arrow: {
     fontSize: 28,
-    color: girlyTheme.colors.secondary, 
+    color: theme.secondary, 
     fontWeight: "300",
   },
   emptyText: {
     textAlign: "center",
     marginTop: 20,
     fontSize: 16,
-    color: girlyTheme.colors.textSecondary,
+    color: theme.textSecondary,
     fontStyle: "italic",
   }
 });

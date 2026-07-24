@@ -1,10 +1,10 @@
 import React from "react";
 import {
-  SafeAreaView,
   StyleSheet,
   View,
   ViewProps,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { theme } from "@/styles";
 

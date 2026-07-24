@@ -20,6 +20,8 @@ export const notes = sqliteTable('notes', {
   text: text('text').notNull(),
   transcript: text('transcript'),
   summary: text('summary'),
+  tasks: text('tasks'),
+  classification: text('classification'),
   isStarred: integer('is_starred', { mode: 'boolean' }).default(false).notNull(),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),

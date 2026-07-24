@@ -25,22 +25,11 @@ import {
 import { useRouter, useFocusEffect } from "expo-router";
 import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
 import { getNotes, deleteNote, Note } from "../../database/queries/notes";
-
-const girlyTheme = {
-  colors: {
-    background: "#FFF5F8",
-    surface: "#FFFFFF",
-    primary: "#B28DFF",
-    secondary: "#FFB7B2",
-    textPrimary: "#1A1A1A",
-    textSecondary: "#6B5B6B",
-    border: "#FCE7F3",
-    iconBg: "#F5F3FF",
-    shadow: "#FFD1DC",
-  },
-};
+import { useTheme, ThemeColors } from "../../context/ThemeContext";
 
 export default function NotesScreen() {
+  const { theme } = useTheme();
+  const styles = createStyles(theme);
   const [notes, setNotes] = useState<Note[]>([]);
   const router = useRouter();
 
@@ -82,7 +71,7 @@ export default function NotesScreen() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Animated.Text entering={FadeInDown.delay(100).springify()} style={styles.title}>
-          My Notes 🌸
+          My Notes 📝
         </Animated.Text>
         <Animated.Text entering={FadeInDown.delay(200).springify()} style={styles.subtitle}>
           Tap a note to read or edit.
@@ -108,7 +97,7 @@ export default function NotesScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.noteCard,
-                pressed && { backgroundColor: girlyTheme.colors.background },
+                pressed && { backgroundColor: theme.background },
               ]}
               onPress={() => router.push(`/note/${item.id}`)}
             >
@@ -141,10 +130,10 @@ export default function NotesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (theme: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: girlyTheme.colors.background,
+    backgroundColor: theme.background,
     paddingHorizontal: 24,
   },
   header: {
@@ -154,34 +143,34 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 32,
     fontWeight: "900",
-    color: girlyTheme.colors.textPrimary,
+    color: theme.textPrimary,
     letterSpacing: -0.5,
   },
   subtitle: {
     marginTop: 6,
     fontSize: 16,
-    color: girlyTheme.colors.textSecondary,
+    color: theme.textSecondary,
     fontWeight: "500",
   },
   createButton: {
-    backgroundColor: girlyTheme.colors.primary,
+    backgroundColor: theme.primary,
     borderRadius: 24,
     paddingVertical: 18,
     alignItems: "center",
     marginBottom: 24,
     elevation: 4,
-    shadowColor: girlyTheme.colors.primary,
+    shadowColor: theme.primary,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
     shadowRadius: 10,
   },
   createButtonText: {
-    color: girlyTheme.colors.surface,
+    color: theme.surface,
     fontWeight: "bold",
     fontSize: 16,
   },
   noteCard: {
-    backgroundColor: girlyTheme.colors.surface,
+    backgroundColor: theme.surface,
     borderRadius: 24,
     padding: 20,
     marginBottom: 16,
@@ -189,9 +178,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: girlyTheme.colors.border,
+    borderColor: theme.border,
     elevation: 2,
-    shadowColor: girlyTheme.colors.shadow,
+    shadowColor: theme.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 8,
@@ -202,24 +191,24 @@ const styles = StyleSheet.create({
   },
   noteTitle: {
     fontSize: 18,
-    color: girlyTheme.colors.textPrimary,
+    color: theme.textPrimary,
     fontWeight: "700",
     marginBottom: 4,
   },
   notePreview: {
     fontSize: 14,
-    color: girlyTheme.colors.textSecondary,
+    color: theme.textSecondary,
     marginBottom: 8,
     lineHeight: 20,
   },
   noteDate: {
     fontSize: 12,
-    color: girlyTheme.colors.textSecondary,
+    color: theme.textSecondary,
     fontWeight: "600",
   },
   deleteButton: {
     padding: 10,
-    backgroundColor: girlyTheme.colors.iconBg,
+    backgroundColor: theme.iconBg,
     borderRadius: 20,
   },
   deleteIcon: {
@@ -229,7 +218,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 40,
     fontSize: 16,
-    color: girlyTheme.colors.textSecondary,
+    color: theme.textSecondary,
     fontStyle: "italic",
   },
 });

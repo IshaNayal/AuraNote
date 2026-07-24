@@ -26,6 +26,8 @@ export interface Note {
   text: string;
   transcript?: string;
   summary?: string;
+  tasks?: string[];
+  classification?: string;
   isStarred?: boolean;
   date: string;
   lastModified: number;
@@ -39,6 +41,8 @@ export const getNotes = async (): Promise<Note[]> => {
     text: n.text,
     transcript: n.transcript || undefined,
     summary: n.summary || undefined,
+    tasks: n.tasks ? JSON.parse(n.tasks) : undefined,
+    classification: n.classification || undefined,
     isStarred: n.isStarred,
     date: new Date(n.createdAt).toLocaleDateString(),
     lastModified: new Date(n.updatedAt).getTime(),
@@ -55,6 +59,8 @@ export const getNoteById = async (id: string): Promise<Note | undefined> => {
     text: n.text,
     transcript: n.transcript || undefined,
     summary: n.summary || undefined,
+    tasks: n.tasks ? JSON.parse(n.tasks) : undefined,
+    classification: n.classification || undefined,
     isStarred: n.isStarred,
     date: new Date(n.createdAt).toLocaleDateString(),
     lastModified: new Date(n.updatedAt).getTime(),
@@ -72,6 +78,8 @@ export const saveNote = async (note: Note): Promise<void> => {
       text: note.text,
       transcript: note.transcript || null,
       summary: note.summary || null,
+      tasks: note.tasks ? JSON.stringify(note.tasks) : null,
+      classification: note.classification || null,
       isStarred: note.isStarred || false,
       updatedAt: modifiedDate,
     }).where(eq(notes.id, note.id));
@@ -82,6 +90,8 @@ export const saveNote = async (note: Note): Promise<void> => {
       text: note.text,
       transcript: note.transcript || null,
       summary: note.summary || null,
+      tasks: note.tasks ? JSON.stringify(note.tasks) : null,
+      classification: note.classification || null,
       isStarred: note.isStarred || false,
       createdAt: modifiedDate,
       updatedAt: modifiedDate,

@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, Image } from "react-native";
 import Animated, {
   FadeInDown,
   FadeInUp,
@@ -27,26 +27,7 @@ const girlyTheme = {
   },
 };
 
-const FEATURES_DATA = [
-  {
-    id: "voice",
-    icon: "🎙️", // Swapped to cuter emojis!
-    title: "Voice Recording",
-    subtitle: "Capture ideas instantly",
-  },
-  {
-    id: "ai",
-    icon: "📝",
-    title: "AI Transcription",
-    subtitle: "Convert speech into text",
-  },
-  {
-    id: "summary",
-    icon: "✨", // Swapped to cuter emojis!
-    title: "Smart Summaries",
-    subtitle: "Get key insights in seconds",
-  },
-];
+
 
 // Extract FeatureRow and wrap it in Animated.View for staggered entrance
 interface FeatureRowProps {
@@ -92,7 +73,7 @@ export default function OnboardingScreen() {
             style={styles.logoContainer} 
             accessibilityRole="image"
           >
-            <Text style={styles.logo}>🌸</Text> 
+            <Image source={require("../../assets/images/icon.png")} style={styles.logoImage} />
           </Animated.View>
 
           <Animated.Text 
@@ -110,22 +91,6 @@ export default function OnboardingScreen() {
             Your AI Note Companion
           </Animated.Text>
         </View>
-
-        <Animated.View 
-          entering={FadeInUp.delay(350).springify()}
-          style={styles.card}
-        >
-          {FEATURES_DATA.map((feature, index) => (
-            <FeatureRow
-              key={feature.id}
-              index={index}
-              icon={feature.icon}
-              title={feature.title}
-              subtitle={feature.subtitle}
-              isLast={index === FEATURES_DATA.length - 1}
-            />
-          ))}
-        </Animated.View>
 
         <Animated.View 
           entering={FadeInDown.delay(800).springify()}
@@ -167,7 +132,7 @@ const styles = StyleSheet.create({
   logoContainer: {
     width: 88,
     height: 88,
-    borderRadius: 44,
+    borderRadius: 22,
     alignSelf: "center",
     justifyContent: "center",
     alignItems: "center",
@@ -180,8 +145,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.6,
     shadowRadius: 16,
   },
-  logo: {
-    fontSize: 40,
+  logoImage: {
+    width: 88,
+    height: 88,
+    borderRadius: 22,
+    resizeMode: "cover",
   },
 
   /* Typography */
@@ -200,20 +168,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
 
-  /* Feature Card */
-  card: {
-    backgroundColor: girlyTheme.colors.surface,
-    borderRadius: 32, // Extra rounded and bubbly
-    padding: 24,
-    marginVertical: 20,
-    elevation: 4,
-    shadowColor: girlyTheme.colors.shadow, // Pinkish shadow
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.4,
-    shadowRadius: 20,
-    borderWidth: 1,
-    borderColor: girlyTheme.colors.border, // Delicate pink border
-  },
+  
   featureRow: {
     flexDirection: "row",
     alignItems: "center",

@@ -16,6 +16,7 @@ import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { db } from '../lib/drizzle';
 import migrations from '../database/migrations/migrations';
 import { View, Text } from 'react-native';
+import { ThemeProvider } from '../context/ThemeContext';
 
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
@@ -33,10 +34,12 @@ export default function RootLayout() {
   }
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-      }}
-    />
+    <ThemeProvider>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+        }}
+      />
+    </ThemeProvider>
   );
 }

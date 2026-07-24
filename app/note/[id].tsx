@@ -8,11 +8,12 @@
  * - Debounced autosave to SQLite via saveNote() (1s delay)
  * - Load note from DB on mount via getNoteById()
  * - Audio playback widget when audioUri param is present
+ * - Transcription integration: receives `transcript` param, auto-fills editor,
+ *   displays transcript card, and persists transcript on save
  * - undo/redo, bold, italic, underline, headings, lists, colors, font sizes
- * 
+ *
  * NEXT:
- * - Audio transcription integration (send audioUri to ElevenLabs Scribe)
- * - Display AI-generated summary, transcript, keywords below editor
+ * - Summarize pipeline: auto-generate summary from transcript
  * - Task extraction UI (show detected todos, reminders, deadlines)
  * - Share note / export as PDF
  * - Add note tags/folders picker
@@ -44,6 +45,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { getNoteById, saveNote, Note } from "../../database/queries/notes";
 import { RichEditor, RichToolbar, actions } from 'react-native-pell-rich-editor';
 import { Audio } from 'expo-av';
+import { Ionicons } from "@expo/vector-icons";
+import { processNoteWithAI } from "../../services/ai/pipeline";
 
 const girlyTheme = {
   colors: {
@@ -60,7 +63,11 @@ const girlyTheme = {
 };
 
 export default function NotepadScreen() {
-  const { id, audioUri } = useLocalSearchParams<{ id: string; audioUri?: string }>();
+  const { id, audioUri, transcript } = useLocalSearchParams<{
+    id: string;
+    audioUri?: string;
+    transcript?: string;
+  }>();
   const router = useRouter();
 
   const [title, setTitle] = useState("");
@@ -71,9 +78,15 @@ export default function NotepadScreen() {
   const [isMinimized, setIsMinimized] = useState(false);
   const [editorHeight, setEditorHeight] = useState(400);
   const [audioUriState, setAudioUriState] = useState<string | null>(null);
+  const [transcriptState, setTranscriptState] = useState<string | null>(null);
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [audioPosition, setAudioPosition] = useState(0);
   const [audioDuration, setAudioDuration] = useState(0);
+
+  const [isProcessingAI, setIsProcessingAI] = useState(false);
+  const [aiSummary, setAiSummary] = useState<string | null>(null);
+  const [aiTasks, setAiTasks] = useState<string[]>([]);
+  const [aiClassification, setAiClassification] = useState<string | null>(null);
   
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const richText = useRef<any>(null);
@@ -169,13 +182,18 @@ export default function NotepadScreen() {
     if (audioUri) {
       setAudioUriState(audioUri);
     }
+    if (transcript && typeof transcript === "string" && transcript.trim()) {
+      const cleaned = transcript.trim();
+      setTranscriptState(cleaned);
+      setText((prev) => (prev ? prev : cleaned));
+    }
     return () => {
       if (audioIntervalRef.current) clearInterval(audioIntervalRef.current);
       if (soundRef.current) {
         soundRef.current.unloadAsync().catch(() => {});
       }
     };
-  }, [id, audioUri]);
+  }, [id, audioUri, transcript]);
 
   const loadNote = async () => {
     if (!id) return;
@@ -184,6 +202,10 @@ export default function NotepadScreen() {
       setTitle(note.title);
       setText(note.text);
       setIsStarred(note.isStarred || false);
+      if (note.transcript) setTranscriptState(note.transcript);
+      if (note.summary) setAiSummary(note.summary);
+      if (note.tasks) setAiTasks(note.tasks);
+      if (note.classification) setAiClassification(note.classification);
     }
   };
 
@@ -196,6 +218,10 @@ export default function NotepadScreen() {
       id: id as string,
       title: currentTitle.trim() === "" ? "Untitled Note" : currentTitle,
       text: currentText,
+      transcript: transcriptState || null,
+      summary: aiSummary || undefined,
+      tasks: aiTasks || undefined,
+      classification: aiClassification || undefined,
       date: new Date().toLocaleDateString(),
       lastModified: new Date(), 
       isStarred: currentStarred,
@@ -288,6 +314,32 @@ export default function NotepadScreen() {
     }, 1000); 
   };
 
+  const handleAIEnhance = async () => {
+    const contentToProcess = transcriptState || text || title;
+    if (!contentToProcess) {
+      Alert.alert("Empty", "Add some text or record audio before enhancing.");
+      return;
+    }
+    
+    setIsProcessingAI(true);
+    try {
+      const result = await processNoteWithAI(contentToProcess);
+      setTitle(result.title);
+      setAiSummary(result.summary);
+      setAiTasks(result.tasks);
+      setAiClassification(result.classification);
+      scheduleSave(result.title, text, isStarred); 
+    } catch (e: any) {
+      if (e.message === "API_KEY_MISSING") {
+        Alert.alert("Missing Key", "Please add your Gemini API Key in the Profile tab.");
+      } else {
+        Alert.alert("AI Error", "Failed to process note.");
+      }
+    } finally {
+      setIsProcessingAI(false);
+    }
+  };
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -303,6 +355,9 @@ export default function NotepadScreen() {
               <Text style={styles.backText}>Back</Text>
             </Pressable>
             <View style={styles.headerRight}>
+              <Pressable onPress={handleAIEnhance} style={styles.aiButton}>
+                <Text style={styles.aiButtonText}>{isProcessingAI ? "⏳ Processing..." : "✨ AI Enhance"}</Text>
+              </Pressable>
               {isSaving ? (
                 <Text style={styles.savingText}>Saving...</Text>
               ) : (
@@ -351,6 +406,38 @@ export default function NotepadScreen() {
                     </Text>
                   </View>
                 </View>
+              </View>
+            )}
+
+            {transcriptState && (
+              <View style={styles.transcriptCard}>
+                <Text style={styles.transcriptLabel}>🎙 Transcript</Text>
+                <Text style={styles.transcriptText}>{transcriptState}</Text>
+              </View>
+            )}
+
+            {aiClassification && (
+              <View style={styles.classificationBadge}>
+                <Text style={styles.classificationText}>{aiClassification}</Text>
+              </View>
+            )}
+            
+            {aiSummary && (
+              <View style={styles.aiCard}>
+                <Text style={styles.aiLabel}>✨ AI Summary</Text>
+                <Text style={styles.aiText}>{aiSummary}</Text>
+              </View>
+            )}
+
+            {aiTasks && aiTasks.length > 0 && (
+              <View style={styles.aiCard}>
+                <Text style={styles.aiLabel}>📋 Extracted Tasks</Text>
+                {aiTasks.map((t, i) => (
+                  <View key={i} style={styles.taskRow}>
+                    <Ionicons name="ellipse-outline" size={16} color={girlyTheme.colors.primary} />
+                    <Text style={styles.taskText}>{t}</Text>
+                  </View>
+                ))}
               </View>
             )}
             
@@ -676,5 +763,83 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: girlyTheme.colors.textSecondary,
     fontWeight: '600',
+  },
+  transcriptCard: {
+    backgroundColor: girlyTheme.colors.iconBg,
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: girlyTheme.colors.border,
+  },
+  transcriptLabel: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: girlyTheme.colors.primary,
+    marginBottom: 8,
+  },
+  transcriptText: {
+    fontSize: 14,
+    color: girlyTheme.colors.textPrimary,
+    lineHeight: 22,
+  },
+  aiButton: {
+    backgroundColor: girlyTheme.colors.iconBg,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    marginRight: 12,
+    borderWidth: 1,
+    borderColor: girlyTheme.colors.primary + "40",
+  },
+  aiButtonText: {
+    color: girlyTheme.colors.primary,
+    fontSize: 12,
+    fontWeight: "bold",
+  },
+  classificationBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: girlyTheme.colors.primary + "20",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginBottom: 12,
+  },
+  classificationText: {
+    color: girlyTheme.colors.primary,
+    fontSize: 12,
+    fontWeight: "bold",
+    textTransform: "uppercase",
+  },
+  aiCard: {
+    backgroundColor: girlyTheme.colors.surface,
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: girlyTheme.colors.border,
+  },
+  aiLabel: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: girlyTheme.colors.primary,
+    marginBottom: 8,
+  },
+  aiText: {
+    fontSize: 14,
+    color: girlyTheme.colors.textPrimary,
+    lineHeight: 22,
+  },
+  taskRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    marginBottom: 6,
+    paddingRight: 16,
+  },
+  taskText: {
+    fontSize: 14,
+    color: girlyTheme.colors.textPrimary,
+    marginLeft: 8,
+    lineHeight: 20,
   }
 });
